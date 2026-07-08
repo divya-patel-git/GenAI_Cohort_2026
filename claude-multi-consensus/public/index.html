@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GenAI - Multi-Model Consensus Chatbot</title>
+  <!-- Google Fonts: Inter & Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <h1>GenAI</h1>
+        </div>
+        <button class="new-chat-btn" id="newChatBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          New Chat
+        </button>
+      </div>
+
+      <div class="history-container">
+        <span class="section-title">Recent Chats</span>
+        <div class="history-list" id="historyList">
+          <!-- Chat history links will be inserted here -->
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <span class="section-title">API Status Gauges</span>
+        <div class="status-panel">
+          <div class="status-item">
+            <span class="status-indicator" id="status-openai"></span>
+            <span class="status-name">OpenAI (GPT-4o-mini)</span>
+          </div>
+          <div class="status-item">
+            <span class="status-indicator" id="status-gemini"></span>
+            <span class="status-name">Gemini (1.5-Flash)</span>
+          </div>
+          <div class="status-item">
+            <span class="status-indicator" id="status-grok"></span>
+            <span class="status-name">Grok (Grok-Beta)</span>
+          </div>
+        </div>
+        <div class="mock-badge-container">
+          <span class="mock-badge" id="mockModeBadge">MOCK MODE ACTIVE</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="chat-workspace">
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <button class="menu-toggle-btn" id="menuToggleBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <div class="header-info">
+          <h2>GenAI Room</h2>
+          <span class="header-subtitle">Evaluating responses from 3 models</span>
+        </div>
+        <button class="clear-chat-btn" id="clearChatBtn" title="Clear current chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+          </svg>
+        </button>
+      </header>
+
+      <!-- Chat Messages Scroll Container -->
+      <div class="messages-container" id="messagesContainer">
+        <!-- Welcome Screen (shown when chat is empty) -->
+        <div class="welcome-screen" id="welcomeScreen">
+          <div class="welcome-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/>
+              <path d="M12 6v6l4 2"/>
+            </svg>
+          </div>
+          <h1>Compare. Judge. Synthesize.</h1>
+          <p>GenAI queries OpenAI, Gemini, and Grok in parallel, and then uses Gemini's analytical judgment to fuse them into the ultimate answer.</p>
+          
+          <div class="suggestions-grid">
+            <button class="suggestion-card" onclick="useSuggestion('Explain standard string reversal in JavaScript')">
+              <h4>String Reversal in JS</h4>
+              <p>"Write a function to reverse a string..."</p>
+            </button>
+            <button class="suggestion-card" onclick="useSuggestion('Tell me a programming joke')">
+              <h4>Developer Joke</h4>
+              <p>"Tell me a programming joke..."</p>
+            </button>
+            <button class="suggestion-card" onclick="useSuggestion('Hello, who are you?')">
+              <h4>Say Hello</h4>
+              <p>"Introduce yourself and your features..."</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat messages will be dynamically added here -->
+      </div>
+
+      <!-- Synthesis Pipeline Overlay (Absolute loading overlay) -->
+      <div class="pipeline-overlay hidden" id="pipelineOverlay">
+        <div class="pipeline-box">
+          <div class="pipeline-loader">
+            <div class="loader-ring"></div>
+            <div class="loader-spark"></div>
+          </div>
+          <h3 id="pipelineStatusText">Orchestrating GenAI</h3>
+          <div class="pipeline-steps">
+            <div class="pipeline-step" id="step-query-openai">
+              <span class="step-dot"></span>
+              <span class="step-label">Querying OpenAI (GPT-4o-mini)...</span>
+            </div>
+            <div class="pipeline-step" id="step-query-gemini">
+              <span class="step-dot"></span>
+              <span class="step-label">Querying Gemini (1.5-Flash)...</span>
+            </div>
+            <div class="pipeline-step" id="step-query-grok">
+              <span class="step-dot"></span>
+              <span class="step-label">Querying Grok (Grok-Beta)...</span>
+            </div>
+            <div class="pipeline-step" id="step-synthesize">
+              <span class="step-dot"></span>
+              <span class="step-label">Gemini GenAI judgment...</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Input Area -->
+      <div class="input-workspace">
+        <form class="input-form" id="chatForm">
+          <div class="input-wrapper">
+            <textarea 
+              id="promptInput" 
+              placeholder="Ask GenAI to evaluate..." 
+              rows="1" 
+              required
+            ></textarea>
+            <button type="submit" class="send-btn" id="sendBtn" title="Send message">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+            </button>
+          </div>
+          <div class="input-footer-note">
+            Press Enter to send, Shift+Enter for newline. GenAI processes multi-agent votes.
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
+
